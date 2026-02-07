@@ -1,0 +1,73 @@
+{
+  "workflow_name": "Compliance Guardian Platform",
+  "pattern": "Manager-Subagent + Independent Agent (Hybrid)",
+  "created_at": "2026-02-07T00:00:00Z",
+  "agents": {
+    "compliance_scan_manager": {
+      "agent_id": "6986ef8466daebcd26150dc2",
+      "name": "Compliance Scan Manager",
+      "type": "manager",
+      "role": "Compliance Workflow Orchestrator",
+      "trigger": "Run Compliance Scan on Dashboard",
+      "managed_agents": [
+        "6986ef30c08a263f915e5e5a",
+        "6986ef4af5a1ea08fb05f665",
+        "6986ef61c08a263f915e5e5b"
+      ]
+    },
+    "policy_interpreter_agent": {
+      "agent_id": "6986ef30c08a263f915e5e5a",
+      "name": "Policy Interpreter Agent",
+      "type": "sub-agent",
+      "role": "Compliance Policy Expert",
+      "trigger": "Auto (via Manager)",
+      "has_knowledge_base": true,
+      "rag_id": "6986ef23de7de278e55d2c6d",
+      "rag_name": "policypdfskbc7bl"
+    },
+    "database_analyzer_agent": {
+      "agent_id": "6986ef4af5a1ea08fb05f665",
+      "name": "Database Analyzer Agent",
+      "type": "sub-agent",
+      "role": "Database Query Specialist",
+      "trigger": "Auto (via Manager)",
+      "data_source": "Data Connector (Company DB)"
+    },
+    "violation_detector_agent": {
+      "agent_id": "6986ef61c08a263f915e5e5b",
+      "name": "Violation Detector Agent",
+      "type": "sub-agent",
+      "role": "Compliance Violation Analyst",
+      "trigger": "Auto (via Manager)"
+    },
+    "report_generator_agent": {
+      "agent_id": "6986ef9f95535c453591406c",
+      "name": "Report Generator Agent",
+      "type": "independent",
+      "role": "Compliance Reporting Specialist",
+      "trigger": "Generate Report on Reports Screen"
+    }
+  },
+  "knowledge_bases": {
+    "policy_pdfs_kb": {
+      "rag_id": "6986ef23de7de278e55d2c6d",
+      "rag_name": "policypdfskbc7bl",
+      "description": "Knowledge base containing company policy PDFs and compliance documents",
+      "used_by": "policy_interpreter_agent"
+    }
+  },
+  "workflow_sequence": [
+    "User uploads policy PDFs to Knowledge Base",
+    "User clicks 'Run Compliance Scan' on Dashboard",
+    "Compliance Scan Manager activates Policy Interpreter Agent",
+    "Policy Interpreter extracts rules from Knowledge Base",
+    "Compliance Scan Manager activates Database Analyzer Agent",
+    "Database Analyzer queries company data",
+    "Compliance Scan Manager activates Violation Detector Agent",
+    "Violation Detector flags violations with justifications",
+    "Manager aggregates findings and displays violations",
+    "User reviews flagged items on Review Screen",
+    "User clicks 'Generate Report' on Reports Screen",
+    "Report Generator Agent creates audit-ready reports"
+  ]
+}

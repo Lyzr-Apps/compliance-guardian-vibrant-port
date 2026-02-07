@@ -1,0 +1,290 @@
+{
+  "agent_name": "Report Generator Agent",
+  "agent_id": "6986ef9f95535c453591406c",
+  "agent_purpose": "Generate audit-ready compliance reports",
+  "description": "Generates comprehensive compliance reports with executive summaries, trends, and recommendations",
+  "response_schema": {
+    "status": "string",
+    "result": {
+      "report_metadata": {
+        "report_id": "string",
+        "report_date": "string",
+        "report_type": "string",
+        "period_covered": "string"
+      },
+      "executive_summary": {
+        "overall_compliance_rate": "string",
+        "total_violations": "number",
+        "critical_issues": "number",
+        "trend_direction": "string",
+        "key_findings": [
+          "string"
+        ]
+      },
+      "detailed_analysis": {
+        "violation_trends": [
+          {
+            "period": "string",
+            "violation_count": "number",
+            "severity_distribution": {
+              "critical": "number",
+              "high": "number",
+              "medium": "number",
+              "low": "number"
+            }
+          }
+        ],
+        "top_violation_categories": [
+          "string"
+        ],
+        "compliance_by_department": {
+          "Finance": {
+            "compliance_rate": "number",
+            "violations": "number"
+          },
+          "Operations": {
+            "compliance_rate": "number",
+            "violations": "number"
+          },
+          "IT": {
+            "compliance_rate": "number",
+            "violations": "number"
+          },
+          "HR": {
+            "compliance_rate": "number",
+            "violations": "number"
+          }
+        }
+      },
+      "recommendations": [
+        {
+          "priority": "string",
+          "recommendation": "string",
+          "expected_impact": "string"
+        }
+      ],
+      "audit_trail": {
+        "policies_reviewed": "number",
+        "records_analyzed": "number",
+        "scan_coverage": "string"
+      }
+    },
+    "metadata": {
+      "agent_name": "string",
+      "timestamp": "string"
+    }
+  },
+  "example_response": {
+    "status": "success",
+    "result": {
+      "report_metadata": {
+        "report_id": "CR-2024-001",
+        "report_date": "2024-06-19T14:15:00Z",
+        "report_type": "audit",
+        "period_covered": "2024-05-01 to 2024-05-31"
+      },
+      "executive_summary": {
+        "overall_compliance_rate": "92.5",
+        "total_violations": 37,
+        "critical_issues": 3,
+        "trend_direction": "improving",
+        "key_findings": [
+          "Total violations have decreased by 15% compared to the previous month.",
+          "Critical issues continue to decline, with prompt resolution of previous audit findings.",
+          "The majority of remaining violations are low-severity and procedural in nature."
+        ]
+      },
+      "detailed_analysis": {
+        "violation_trends": [
+          {
+            "period": "2024-03",
+            "violation_count": 48,
+            "severity_distribution": {
+              "critical": 6,
+              "high": 12,
+              "medium": 18,
+              "low": 12
+            }
+          },
+          {
+            "period": "2024-04",
+            "violation_count": 44,
+            "severity_distribution": {
+              "critical": 4,
+              "high": 10,
+              "medium": 20,
+              "low": 10
+            }
+          },
+          {
+            "period": "2024-05",
+            "violation_count": 37,
+            "severity_distribution": {
+              "critical": 3,
+              "high": 9,
+              "medium": 15,
+              "low": 10
+            }
+          }
+        ],
+        "top_violation_categories": [
+          "Access Control",
+          "Policy Documentation",
+          "Data Handling"
+        ],
+        "compliance_by_department": {
+          "Finance": {
+            "compliance_rate": 98,
+            "violations": 2
+          },
+          "Operations": {
+            "compliance_rate": 89,
+            "violations": 14
+          },
+          "IT": {
+            "compliance_rate": 95,
+            "violations": 6
+          },
+          "HR": {
+            "compliance_rate": 90,
+            "violations": 15
+          }
+        }
+      },
+      "recommendations": [
+        {
+          "priority": "high",
+          "recommendation": "Address outstanding critical violations in HR and Operations within one week.",
+          "expected_impact": "Mitigates operational risk and sustains audit readiness."
+        },
+        {
+          "priority": "medium",
+          "recommendation": "Update access control review process for all departments quarterly.",
+          "expected_impact": "Reduces procedural violations by promoting regular oversight."
+        },
+        {
+          "priority": "low",
+          "recommendation": "Conduct department-specific training on policy documentation requirements.",
+          "expected_impact": "Improves compliance rates and consistency in documentation."
+        }
+      ],
+      "audit_trail": {
+        "policies_reviewed": 18,
+        "records_analyzed": 220,
+        "scan_coverage": "97"
+      }
+    },
+    "metadata": {
+      "agent_name": "Report Generator Agent",
+      "timestamp": "2024-06-19T14:15:00Z"
+    }
+  },
+  "is_actual_tested": true,
+  "test_timestamp": "2026-02-07T07:59:46.225822",
+  "test_message_used": "Hello, provide a sample response",
+  "actual_test_response": {
+    "status": "success",
+    "result": {
+      "report_metadata": {
+        "report_id": "CR-2024-001",
+        "report_date": "2024-06-19T14:15:00Z",
+        "report_type": "audit",
+        "period_covered": "2024-05-01 to 2024-05-31"
+      },
+      "executive_summary": {
+        "overall_compliance_rate": "92.5",
+        "total_violations": 37,
+        "critical_issues": 3,
+        "trend_direction": "improving",
+        "key_findings": [
+          "Total violations have decreased by 15% compared to the previous month.",
+          "Critical issues continue to decline, with prompt resolution of previous audit findings.",
+          "The majority of remaining violations are low-severity and procedural in nature."
+        ]
+      },
+      "detailed_analysis": {
+        "violation_trends": [
+          {
+            "period": "2024-03",
+            "violation_count": 48,
+            "severity_distribution": {
+              "critical": 6,
+              "high": 12,
+              "medium": 18,
+              "low": 12
+            }
+          },
+          {
+            "period": "2024-04",
+            "violation_count": 44,
+            "severity_distribution": {
+              "critical": 4,
+              "high": 10,
+              "medium": 20,
+              "low": 10
+            }
+          },
+          {
+            "period": "2024-05",
+            "violation_count": 37,
+            "severity_distribution": {
+              "critical": 3,
+              "high": 9,
+              "medium": 15,
+              "low": 10
+            }
+          }
+        ],
+        "top_violation_categories": [
+          "Access Control",
+          "Policy Documentation",
+          "Data Handling"
+        ],
+        "compliance_by_department": {
+          "Finance": {
+            "compliance_rate": 98,
+            "violations": 2
+          },
+          "Operations": {
+            "compliance_rate": 89,
+            "violations": 14
+          },
+          "IT": {
+            "compliance_rate": 95,
+            "violations": 6
+          },
+          "HR": {
+            "compliance_rate": 90,
+            "violations": 15
+          }
+        }
+      },
+      "recommendations": [
+        {
+          "priority": "high",
+          "recommendation": "Address outstanding critical violations in HR and Operations within one week.",
+          "expected_impact": "Mitigates operational risk and sustains audit readiness."
+        },
+        {
+          "priority": "medium",
+          "recommendation": "Update access control review process for all departments quarterly.",
+          "expected_impact": "Reduces procedural violations by promoting regular oversight."
+        },
+        {
+          "priority": "low",
+          "recommendation": "Conduct department-specific training on policy documentation requirements.",
+          "expected_impact": "Improves compliance rates and consistency in documentation."
+        }
+      ],
+      "audit_trail": {
+        "policies_reviewed": 18,
+        "records_analyzed": 220,
+        "scan_coverage": "97"
+      }
+    },
+    "metadata": {
+      "agent_name": "Report Generator Agent",
+      "timestamp": "2024-06-19T14:15:00Z"
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "agent_name": "Policy Interpreter Agent",
+  "agent_id": "6986ef30c08a263f915e5e5a",
+  "agent_purpose": "Extract compliance rules from policy documents",
+  "description": "Extracts and structures compliance rules from policy documents with detailed rule information",
+  "response_schema": {
+    "status": "string",
+    "result": {
+      "extracted_rules": [
+        {
+          "rule_id": "string",
+          "rule_name": "string",
+          "description": "string",
+          "threshold": "string",
+          "severity": "string",
+          "policy_source": "string",
+          "applicability": "string"
+        }
+      ],
+      "policy_summary": "string",
+      "total_rules_extracted": "number"
+    },
+    "metadata": {
+      "agent_name": "string",
+      "timestamp": "string"
+    }
+  },
+  "example_response": {
+    "status": "success",
+    "result": {
+      "extracted_rules": [
+        {
+          "rule_id": "COMP-001",
+          "rule_name": "Maximum Transaction Limit for Cash Transactions",
+          "description": "All cash transactions exceeding the specified threshold must be reported to the compliance department within 24 hours and require additional documentation for anti-money laundering purposes.",
+          "threshold": "10000 USD",
+          "severity": "critical",
+          "policy_source": "AML Policy Document Section 3.2 - Cash Transaction Monitoring",
+          "applicability": "All business units handling cash transactions"
+        },
+        {
+          "rule_id": "COMP-002",
+          "rule_name": "Data Retention Period for Financial Records",
+          "description": "Financial records including invoices, receipts, and transaction logs must be retained for the minimum specified period to comply with regulatory requirements.",
+          "threshold": "7 years",
+          "severity": "high",
+          "policy_source": "Data Governance Policy Section 5.1 - Record Retention",
+          "applicability": "Finance and Accounting departments"
+        },
+        {
+          "rule_id": "COMP-003",
+          "rule_name": "Customer Due Diligence Refresh Interval",
+          "description": "Customer due diligence information must be refreshed and reverified at regular intervals to ensure accuracy and compliance with KYC regulations.",
+          "threshold": "12 months",
+          "severity": "high",
+          "policy_source": "KYC Policy Document Section 2.4 - Customer Information Updates",
+          "applicability": "Customer onboarding and relationship management teams"
+        },
+        {
+          "rule_id": "COMP-004",
+          "rule_name": "Employee Training Completion Requirement",
+          "description": "All employees must complete mandatory compliance training modules within the specified timeframe from their hire date or from the release of new training materials.",
+          "threshold": "30 days",
+          "severity": "medium",
+          "policy_source": "HR Compliance Policy Section 4.3 - Training Requirements",
+          "applicability": "All employees across the organization"
+        }
+      ],
+      "policy_summary": "This sample extraction demonstrates four compliance rules covering financial transaction monitoring, data retention, customer due diligence, and employee training requirements. Each rule includes specific thresholds, severity classifications, and clear applicability scope to enable automated compliance scanning and validation.",
+      "total_rules_extracted": 4
+    },
+    "metadata": {
+      "agent_name": "Policy Interpreter Agent",
+      "timestamp": "2025-01-14T10:30:00Z"
+    }
+  },
+  "is_actual_tested": true,
+  "test_timestamp": "2026-02-07T07:59:07.918796",
+  "test_message_used": "Hello, provide a sample response",
+  "actual_test_response": {
+    "status": "success",
+    "result": {
+      "extracted_rules": [
+        {
+          "rule_id": "COMP-001",
+          "rule_name": "Maximum Transaction Limit for Cash Transactions",
+          "description": "All cash transactions exceeding the specified threshold must be reported to the compliance department within 24 hours and require additional documentation for anti-money laundering purposes.",
+          "threshold": "10000 USD",
+          "severity": "critical",
+          "policy_source": "AML Policy Document Section 3.2 - Cash Transaction Monitoring",
+          "applicability": "All business units handling cash transactions"
+        },
+        {
+          "rule_id": "COMP-002",
+          "rule_name": "Data Retention Period for Financial Records",
+          "description": "Financial records including invoices, receipts, and transaction logs must be retained for the minimum specified period to comply with regulatory requirements.",
+          "threshold": "7 years",
+          "severity": "high",
+          "policy_source": "Data Governance Policy Section 5.1 - Record Retention",
+          "applicability": "Finance and Accounting departments"
+        },
+        {
+          "rule_id": "COMP-003",
+          "rule_name": "Customer Due Diligence Refresh Interval",
+          "description": "Customer due diligence information must be refreshed and reverified at regular intervals to ensure accuracy and compliance with KYC regulations.",
+          "threshold": "12 months",
+          "severity": "high",
+          "policy_source": "KYC Policy Document Section 2.4 - Customer Information Updates",
+          "applicability": "Customer onboarding and relationship management teams"
+        },
+        {
+          "rule_id": "COMP-004",
+          "rule_name": "Employee Training Completion Requirement",
+          "description": "All employees must complete mandatory compliance training modules within the specified timeframe from their hire date or from the release of new training materials.",
+          "threshold": "30 days",
+          "severity": "medium",
+          "policy_source": "HR Compliance Policy Section 4.3 - Training Requirements",
+          "applicability": "All employees across the organization"
+        }
+      ],
+      "policy_summary": "This sample extraction demonstrates four compliance rules covering financial transaction monitoring, data retention, customer due diligence, and employee training requirements. Each rule includes specific thresholds, severity classifications, and clear applicability scope to enable automated compliance scanning and validation.",
+      "total_rules_extracted": 4
+    },
+    "metadata": {
+      "agent_name": "Policy Interpreter Agent",
+      "timestamp": "2025-01-14T10:30:00Z"
+    }
+  }
+}

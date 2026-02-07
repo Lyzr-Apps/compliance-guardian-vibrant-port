@@ -1,0 +1,63 @@
+{
+  "agent_name": "Database Analyzer Agent",
+  "agent_id": "6986ef4af5a1ea08fb05f665",
+  "test_message": "Query employee records from the last 6 months for data retention compliance check",
+  "expected_purpose": "Query database and retrieve records for compliance checking",
+  "timestamp": "2026-02-07T07:55:53.425165",
+  "is_valid_json": true,
+  "validation_errors": [],
+  "actual_response": {
+    "status": "success",
+    "result": {
+      "query_executed": "SELECT * FROM employee_records WHERE record_date >= DATE_SUB(CURRENT_DATE, INTERVAL 6 MONTH)",
+      "records_retrieved": 250,
+      "data_summary": {
+        "total_records": 250,
+        "date_range": "2023-12-09 to 2024-06-09",
+        "data_categories": [
+          "employee_id",
+          "name",
+          "department",
+          "hire_date",
+          "termination_date",
+          "record_date",
+          "position",
+          "status"
+        ]
+      },
+      "sample_records": [
+        {
+          "record_id": "EMP10328",
+          "record_data": {
+            "employee_id": "10328",
+            "name": "Alex Martinez",
+            "department": "Finance",
+            "hire_date": "2018-04-15",
+            "termination_date": null,
+            "record_date": "2024-01-10",
+            "position": "Accountant",
+            "status": "Active"
+          }
+        },
+        {
+          "record_id": "EMP14562",
+          "record_data": {
+            "employee_id": "14562",
+            "name": "Jasmine Patel",
+            "department": "HR",
+            "hire_date": "2020-11-05",
+            "termination_date": "2024-04-18",
+            "record_date": "2024-04-18",
+            "position": "HR Specialist",
+            "status": "Terminated"
+          }
+        }
+      ]
+    },
+    "metadata": {
+      "agent_name": "Database Analyzer Agent",
+      "timestamp": "2024-06-09T12:31:19Z"
+    }
+  },
+  "raw_response": "{\n  \"status\": \"success\",\n  \"result\": {\n    \"query_executed\": \"SELECT * FROM employee_records WHERE record_date >= DATE_SUB(CURRENT_DATE, INTERVAL 6 MONTH)\",\n    \"records_retrieved\": 250,\n    \"data_summary\": {\n      \"total_records\": 250,\n      \"date_range\": \"2023-12-09 to 2024-06-09\",\n      \"data_categories\": [\"employee_id\", \"name\", \"department\", \"hire_date\", \"termination_date\", \"record_date\", \"position\", \"status\"]\n    },\n    \"sample_records\": [\n      {\n        \"record_id\": \"EMP10328\",\n        \"record_data\": {\n          \"employee_id\": \"10328\",\n          \"name\": \"Alex Martinez\",\n          \"department\": \"Finance\",\n          \"hire_date\": \"2018-04-15\",\n          \"termination_date\": null,\n          \"record_date\": \"2024-01-10\",\n          \"position\": \"Accountant\",\n          \"status\": \"Active\"\n        }\n      },\n      {\n        \"record_id\": \"EMP14562\",\n        \"record_data\": {\n          \"employee_id\": \"14562\",\n          \"name\": \"Jasmine Patel\",\n          \"department\": \"HR\",\n          \"hire_date\": \"2020-11-05\",\n          \"termination_date\": \"2024-04-18\",\n          \"record_date\": \"2024-04-18\",\n          \"position\": \"HR Specialist\",\n          \"status\": \"Terminated\"\n        }\n      }\n    ]\n  },\n  \"metadata\": {\n    \"agent_name\": \"Database Analyzer Agent\",\n    \"timestamp\": \"2024-06-09T12:31:19Z\"\n  }\n}"
+}

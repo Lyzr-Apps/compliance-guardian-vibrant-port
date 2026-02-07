@@ -1,0 +1,147 @@
+{
+  "agent_name": "Database Analyzer Agent",
+  "agent_id": "6986ef4af5a1ea08fb05f665",
+  "agent_purpose": "Query database and retrieve records for compliance checking",
+  "description": "Queries databases and retrieves employee records with data summaries and samples",
+  "response_schema": {
+    "status": "string",
+    "result": {
+      "query_executed": "string",
+      "records_retrieved": "number",
+      "data_summary": {
+        "total_records": "number",
+        "date_range": "string",
+        "data_categories": [
+          "string"
+        ]
+      },
+      "sample_records": [
+        {
+          "record_id": "string",
+          "record_data": {
+            "employee_id": "string",
+            "name": "string",
+            "department": "string",
+            "status": "string",
+            "last_updated": "string"
+          }
+        }
+      ]
+    },
+    "metadata": {
+      "agent_name": "string",
+      "timestamp": "string"
+    }
+  },
+  "example_response": {
+    "status": "success",
+    "result": {
+      "query_executed": "SELECT * FROM employee_records WHERE last_updated BETWEEN '2024-01-01' AND '2024-06-27';",
+      "records_retrieved": 3,
+      "data_summary": {
+        "total_records": 3,
+        "date_range": "2024-01-01 to 2024-06-27",
+        "data_categories": [
+          "employee_id",
+          "name",
+          "department",
+          "status",
+          "last_updated"
+        ]
+      },
+      "sample_records": [
+        {
+          "record_id": "EMP001",
+          "record_data": {
+            "employee_id": "EMP001",
+            "name": "Jane Doe",
+            "department": "Finance",
+            "status": "Active",
+            "last_updated": "2024-05-10"
+          }
+        },
+        {
+          "record_id": "EMP002",
+          "record_data": {
+            "employee_id": "EMP002",
+            "name": "John Smith",
+            "department": "HR",
+            "status": "Inactive",
+            "last_updated": "2024-03-21"
+          }
+        },
+        {
+          "record_id": "EMP003",
+          "record_data": {
+            "employee_id": "EMP003",
+            "name": "Alice Lee",
+            "department": "IT",
+            "status": "Active",
+            "last_updated": "2024-06-15"
+          }
+        }
+      ]
+    },
+    "metadata": {
+      "agent_name": "Database Analyzer Agent",
+      "timestamp": "2024-06-27T14:25:00Z"
+    }
+  },
+  "is_actual_tested": true,
+  "test_timestamp": "2026-02-07T07:59:12.747619",
+  "test_message_used": "Hello, provide a sample response",
+  "actual_test_response": {
+    "status": "success",
+    "result": {
+      "query_executed": "SELECT * FROM employee_records WHERE last_updated BETWEEN '2024-01-01' AND '2024-06-27';",
+      "records_retrieved": 3,
+      "data_summary": {
+        "total_records": 3,
+        "date_range": "2024-01-01 to 2024-06-27",
+        "data_categories": [
+          "employee_id",
+          "name",
+          "department",
+          "status",
+          "last_updated"
+        ]
+      },
+      "sample_records": [
+        {
+          "record_id": "EMP001",
+          "record_data": {
+            "employee_id": "EMP001",
+            "name": "Jane Doe",
+            "department": "Finance",
+            "status": "Active",
+            "last_updated": "2024-05-10"
+          }
+        },
+        {
+          "record_id": "EMP002",
+          "record_data": {
+            "employee_id": "EMP002",
+            "name": "John Smith",
+            "department": "HR",
+            "status": "Inactive",
+            "last_updated": "2024-03-21"
+          }
+        },
+        {
+          "record_id": "EMP003",
+          "record_data": {
+            "employee_id": "EMP003",
+            "name": "Alice Lee",
+            "department": "IT",
+            "status": "Active",
+            "last_updated": "2024-06-15"
+          }
+        }
+      ]
+    },
+    "metadata": {
+      "agent_name": "Database Analyzer Agent",
+      "timestamp": "2024-06-27T14:25:00Z"
+    }
+  }
+}

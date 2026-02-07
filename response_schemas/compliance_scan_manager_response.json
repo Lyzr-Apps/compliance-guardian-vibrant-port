@@ -1,0 +1,246 @@
+{
+  "agent_name": "Compliance Scan Manager",
+  "agent_id": "6986ef8466daebcd26150dc2",
+  "agent_purpose": "Coordinate full compliance scan workflow",
+  "description": "Orchestrates complete compliance scans across policy interpretation, database analysis, and violation detection",
+  "response_schema": {
+    "status": "string",
+    "result": {
+      "scan_summary": {
+        "scan_id": "string",
+        "scan_date": "string",
+        "policies_analyzed": "number",
+        "records_scanned": "number",
+        "violations_found": "number"
+      },
+      "extracted_rules": [
+        {
+          "rule_id": "string",
+          "description": "string",
+          "source_policy": "string",
+          "section": "string"
+        }
+      ],
+      "database_results": {
+        "R-001": {
+          "records_checked": "number",
+          "non_compliant_records": "number",
+          "examples": [
+            {
+              "record_id": "string",
+              "field": "string",
+              "reason": "string"
+            }
+          ]
+        },
+        "R-002": {
+          "records_checked": "number",
+          "non_compliant_records": "number",
+          "examples": [
+            {
+              "record_id": "string",
+              "user_id": "string",
+              "reason": "string"
+            }
+          ]
+        }
+      },
+      "violation_report": {
+        "violations": [
+          {
+            "rule_id": "string",
+            "violated_records": [
+              "string"
+            ],
+            "details": [
+              "string"
+            ]
+          }
+        ]
+      },
+      "overall_compliance_score": "number",
+      "next_steps": [
+        "string"
+      ]
+    },
+    "metadata": {
+      "agent_name": "string",
+      "timestamp": "string"
+    }
+  },
+  "example_response": {
+    "status": "success",
+    "result": {
+      "scan_summary": {
+        "scan_id": "COMP-20240603-0001",
+        "scan_date": "2024-06-03T12:00:00Z",
+        "policies_analyzed": 2,
+        "records_scanned": 3500,
+        "violations_found": 4
+      },
+      "extracted_rules": [
+        {
+          "rule_id": "R-001",
+          "description": "Employee sensitive data must be encrypted at rest.",
+          "source_policy": "Data Security Policy.pdf",
+          "section": "3.2 Storage Requirements"
+        },
+        {
+          "rule_id": "R-002",
+          "description": "Access to payroll data must be limited to authorized personnel.",
+          "source_policy": "Access Control Policy.pdf",
+          "section": "2.1 Access Privileges"
+        }
+      ],
+      "database_results": {
+        "R-001": {
+          "records_checked": 2000,
+          "non_compliant_records": 2,
+          "examples": [
+            {
+              "record_id": "EMP-1021",
+              "field": "SSN",
+              "reason": "Not encrypted at rest"
+            }
+          ]
+        },
+        "R-002": {
+          "records_checked": 1500,
+          "non_compliant_records": 2,
+          "examples": [
+            {
+              "record_id": "PAY-2045",
+              "user_id": "USR-1234",
+              "reason": "User does not have authorized access role"
+            }
+          ]
+        }
+      },
+      "violation_report": {
+        "violations": [
+          {
+            "rule_id": "R-001",
+            "violated_records": [
+              "EMP-1021",
+              "EMP-1345"
+            ],
+            "details": [
+              "SSN not encrypted at rest",
+              "Bank account number not encrypted"
+            ]
+          },
+          {
+            "rule_id": "R-002",
+            "violated_records": [
+              "PAY-2045",
+              "PAY-2765"
+            ],
+            "details": [
+              "Unauthorized payroll access detected for USR-1234",
+              "Unauthorized payroll access detected for USR-1467"
+            ]
+          }
+        ]
+      },
+      "overall_compliance_score": 99.88,
+      "next_steps": [
+        "Encrypt at-rest employee data fields for non-compliant records",
+        "Restrict payroll data access to authorized personnel only",
+        "Conduct follow-up verification scan after remediation"
+      ]
+    },
+    "metadata": {
+      "agent_name": "Compliance Scan Manager",
+      "timestamp": "2024-06-03T12:00:00Z"
+    }
+  },
+  "is_actual_tested": true,
+  "test_timestamp": "2026-02-07T07:59:37.993252",
+  "test_message_used": "Hello, provide a sample response",
+  "actual_test_response": {
+    "status": "success",
+    "result": {
+      "scan_summary": {
+        "scan_id": "COMP-20240603-0001",
+        "scan_date": "2024-06-03T12:00:00Z",
+        "policies_analyzed": 2,
+        "records_scanned": 3500,
+        "violations_found": 4
+      },
+      "extracted_rules": [
+        {
+          "rule_id": "R-001",
+          "description": "Employee sensitive data must be encrypted at rest.",
+          "source_policy": "Data Security Policy.pdf",
+          "section": "3.2 Storage Requirements"
+        },
+        {
+          "rule_id": "R-002",
+          "description": "Access to payroll data must be limited to authorized personnel.",
+          "source_policy": "Access Control Policy.pdf",
+          "section": "2.1 Access Privileges"
+        }
+      ],
+      "database_results": {
+        "R-001": {
+          "records_checked": 2000,
+          "non_compliant_records": 2,
+          "examples": [
+            {
+              "record_id": "EMP-1021",
+              "field": "SSN",
+              "reason": "Not encrypted at rest"
+            }
+          ]
+        },
+        "R-002": {
+          "records_checked": 1500,
+          "non_compliant_records": 2,
+          "examples": [
+            {
+              "record_id": "PAY-2045",
+              "user_id": "USR-1234",
+              "reason": "User does not have authorized access role"
+            }
+          ]
+        }
+      },
+      "violation_report": {
+        "violations": [
+          {
+            "rule_id": "R-001",
+            "violated_records": [
+              "EMP-1021",
+              "EMP-1345"
+            ],
+            "details": [
+              "SSN not encrypted at rest",
+              "Bank account number not encrypted"
+            ]
+          },
+          {
+            "rule_id": "R-002",
+            "violated_records": [
+              "PAY-2045",
+              "PAY-2765"
+            ],
+            "details": [
+              "Unauthorized payroll access detected for USR-1234",
+              "Unauthorized payroll access detected for USR-1467"
+            ]
+          }
+        ]
+      },
+      "overall_compliance_score": 99.88,
+      "next_steps": [
+        "Encrypt at-rest employee data fields for non-compliant records",
+        "Restrict payroll data access to authorized personnel only",
+        "Conduct follow-up verification scan after remediation"
+      ]
+    },
+    "metadata": {
+      "agent_name": "Compliance Scan Manager",
+      "timestamp": "2024-06-03T12:00:00Z"
+    }
+  }
+}

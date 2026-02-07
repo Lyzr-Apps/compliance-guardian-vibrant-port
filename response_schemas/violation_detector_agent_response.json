@@ -1,0 +1,156 @@
+{
+  "agent_name": "Violation Detector Agent",
+  "agent_id": "6986ef61c08a263f915e5e5b",
+  "agent_purpose": "Detect violations and generate justifications",
+  "description": "Detects compliance violations with severity levels and remediation suggestions",
+  "response_schema": {
+    "status": "string",
+    "result": {
+      "violations": [
+        {
+          "violation_id": "string",
+          "record_id": "string",
+          "rule_violated": "string",
+          "severity": "string",
+          "justification": "string",
+          "current_value": "string",
+          "expected_value": "string",
+          "remediation_suggestion": "string"
+        }
+      ],
+      "total_violations": "number",
+      "severity_breakdown": {
+        "critical": "number",
+        "high": "number",
+        "medium": "number",
+        "low": "number"
+      },
+      "compliance_score": "number"
+    },
+    "metadata": {
+      "agent_name": "string",
+      "timestamp": "string"
+    }
+  },
+  "example_response": {
+    "status": "success",
+    "result": {
+      "violations": [
+        {
+          "violation_id": "VIO-2024-001",
+          "record_id": "TXN-45892",
+          "rule_violated": "Transaction Limit Policy - Single transaction must not exceed $10,000 without secondary approval",
+          "severity": "high",
+          "justification": "Transaction amount of $15,750 exceeds the established threshold of $10,000 for single transactions without documented secondary approval. No approval signature found in audit trail.",
+          "current_value": "$15,750",
+          "expected_value": "\u2264 $10,000 or secondary approval documentation",
+          "remediation_suggestion": "Obtain retroactive approval from authorized approver and implement pre-transaction validation controls to prevent future occurrences."
+        },
+        {
+          "violation_id": "VIO-2024-002",
+          "record_id": "EMP-7823",
+          "rule_violated": "Mandatory Training Completion - Annual compliance training must be completed within 30 days of assignment",
+          "severity": "medium",
+          "justification": "Employee assigned mandatory compliance training on 2024-01-15 but completed it on 2024-03-20, which is 65 days after assignment, exceeding the 30-day requirement by 35 days.",
+          "current_value": "65 days",
+          "expected_value": "\u2264 30 days",
+          "remediation_suggestion": "Issue formal reminder to employee and manager. Implement automated email notifications at 15-day and 25-day marks to prevent future delays."
+        },
+        {
+          "violation_id": "VIO-2024-003",
+          "record_id": "ACC-1247",
+          "rule_violated": "Password Rotation Policy - Passwords must be changed every 90 days",
+          "severity": "critical",
+          "justification": "User account password has not been changed for 187 days, exceeding the maximum 90-day rotation requirement by 97 days. This poses a significant security risk.",
+          "current_value": "187 days since last change",
+          "expected_value": "\u2264 90 days",
+          "remediation_suggestion": "Force immediate password reset and enable automated password expiration enforcement. Review account activity logs for unauthorized access."
+        },
+        {
+          "violation_id": "VIO-2024-004",
+          "record_id": "VEN-5521",
+          "rule_violated": "Vendor Documentation Requirements - All active vendors must have current W-9 forms on file",
+          "severity": "low",
+          "justification": "Vendor W-9 form on file expired on 2023-12-31. While vendor remains active with recent transactions, tax documentation is outdated per IRS requirements.",
+          "current_value": "Expired: 2023-12-31",
+          "expected_value": "Current valid W-9 form",
+          "remediation_suggestion": "Contact vendor immediately to request updated W-9 form. Suspend payments until documentation is received and verified."
+        }
+      ],
+      "total_violations": 4,
+      "severity_breakdown": {
+        "critical": 1,
+        "high": 1,
+        "medium": 1,
+        "low": 1
+      },
+      "compliance_score": 87.5
+    },
+    "metadata": {
+      "agent_name": "Violation Detector Agent",
+      "timestamp": "2024-12-19T10:30:45Z"
+    }
+  },
+  "is_actual_tested": true,
+  "test_timestamp": "2026-02-07T07:59:28.847878",
+  "test_message_used": "Hello, provide a sample response",
+  "actual_test_response": {
+    "status": "success",
+    "result": {
+      "violations": [
+        {
+          "violation_id": "VIO-2024-001",
+          "record_id": "TXN-45892",
+          "rule_violated": "Transaction Limit Policy - Single transaction must not exceed $10,000 without secondary approval",
+          "severity": "high",
+          "justification": "Transaction amount of $15,750 exceeds the established threshold of $10,000 for single transactions without documented secondary approval. No approval signature found in audit trail.",
+          "current_value": "$15,750",
+          "expected_value": "\u2264 $10,000 or secondary approval documentation",
+          "remediation_suggestion": "Obtain retroactive approval from authorized approver and implement pre-transaction validation controls to prevent future occurrences."
+        },
+        {
+          "violation_id": "VIO-2024-002",
+          "record_id": "EMP-7823",
+          "rule_violated": "Mandatory Training Completion - Annual compliance training must be completed within 30 days of assignment",
+          "severity": "medium",
+          "justification": "Employee assigned mandatory compliance training on 2024-01-15 but completed it on 2024-03-20, which is 65 days after assignment, exceeding the 30-day requirement by 35 days.",
+          "current_value": "65 days",
+          "expected_value": "\u2264 30 days",
+          "remediation_suggestion": "Issue formal reminder to employee and manager. Implement automated email notifications at 15-day and 25-day marks to prevent future delays."
+        },
+        {
+          "violation_id": "VIO-2024-003",
+          "record_id": "ACC-1247",
+          "rule_violated": "Password Rotation Policy - Passwords must be changed every 90 days",
+          "severity": "critical",
+          "justification": "User account password has not been changed for 187 days, exceeding the maximum 90-day rotation requirement by 97 days. This poses a significant security risk.",
+          "current_value": "187 days since last change",
+          "expected_value": "\u2264 90 days",
+          "remediation_suggestion": "Force immediate password reset and enable automated password expiration enforcement. Review account activity logs for unauthorized access."
+        },
+        {
+          "violation_id": "VIO-2024-004",
+          "record_id": "VEN-5521",
+          "rule_violated": "Vendor Documentation Requirements - All active vendors must have current W-9 forms on file",
+          "severity": "low",
+          "justification": "Vendor W-9 form on file expired on 2023-12-31. While vendor remains active with recent transactions, tax documentation is outdated per IRS requirements.",
+          "current_value": "Expired: 2023-12-31",
+          "expected_value": "Current valid W-9 form",
+          "remediation_suggestion": "Contact vendor immediately to request updated W-9 form. Suspend payments until documentation is received and verified."
+        }
+      ],
+      "total_violations": 4,
+      "severity_breakdown": {
+        "critical": 1,
+        "high": 1,
+        "medium": 1,
+        "low": 1
+      },
+      "compliance_score": 87.5
+    },
+    "metadata": {
+      "agent_name": "Violation Detector Agent",
+      "timestamp": "2024-12-19T10:30:45Z"
+    }
+  }
+}
