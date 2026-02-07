@@ -1,13 +1,13 @@
 'use client'
 
 /**
- * COMPLIANCE GUARDIAN PLATFORM
+ * COMPLIANCE GUARDIAN PLATFORM - Enhanced Interactive Version
  *
- * Automated regulatory compliance monitoring system with AI agents.
+ * Automated regulatory compliance monitoring with conversational AI agents
  * Screens: Dashboard, Violations, Reports, Policy Documents, Settings
  */
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { callAIAgent, uploadFiles } from '@/lib/aiAgent'
 import { copyToClipboard } from '@/lib/clipboard'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,7 @@ import { Progress } from '@/components/ui/progress'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts'
+import { FiHome, FiAlertTriangle, FiFileText, FiFile, FiSettings, FiCheck, FiX, FiSend, FiUpload, FiDownload, FiShield, FiDatabase, FiClock, FiBell, FiChevronRight, FiMessageSquare, FiSearch, FiFilter, FiRefreshCw } from 'react-icons/fi'
 
 // Agent IDs
 const AGENTS = {
@@ -70,6 +71,7 @@ interface ScanResult {
   policyDocuments: number
   tablesScanned: string[]
   progress: number
+  currentStep?: string
 }
 
 interface PolicyDocument {
@@ -99,6 +101,14 @@ interface Report {
   downloadUrl?: string
   violationCount: number
   policyFilter?: string
+}
+
+interface ChatMessage {
+  id: string
+  role: 'user' | 'agent' | 'system'
+  content: string
+  timestamp: string
+  agentType?: string
 }
 
 interface DatabaseConfig {
@@ -147,6 +157,7 @@ export default function Home() {
     severity: 'all',
     status: 'all',
     policyType: 'all',
+    searchQuery: '',
   })
   const [newComment, setNewComment] = useState('')
 
@@ -163,6 +174,7 @@ export default function Home() {
   // Policy Documents State
   const [policyDocs, setPolicyDocs] = useState<PolicyDocument[]>([])
   const [uploadingPolicy, setUploadingPolicy] = useState(false)
+  const [dragActive, setDragActive] = useState(false)
 
   // Settings State
   const [dbConfig, setDbConfig] = useState<DatabaseConfig>({
@@ -181,6 +193,13 @@ export default function Home() {
     severityThreshold: 'high',
   })
 
+  // Chat Interface State
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([])
+  const [chatInput, setChatInput] = useState('')
+  const [isChatOpen, setIsChatOpen] = useState(false)
+  const [isAgentTyping, setIsAgentTyping] = useState(false)
+  const chatScrollRef = useRef<HTMLDivElement>(null)
+
   // Alert State
   const [alert, setAlert] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null)
 
@@ -190,15 +209,35 @@ export default function Home() {
     setTimeout(() => setAlert(null), 5000)
   }, [])
 
+  // Auto-scroll chat
+  useEffect(() => {
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight
+    }
+  }, [chatMessages])
+
   // Load initial data
   useEffect(() => {
     loadInitialViolations()
     loadInitialReports()
     loadInitialPolicies()
+
+    // Welcome message
+    addChatMessage('system', 'Welcome to Compliance Guardian! I can help you run scans, analyze violations, and generate reports. What would you like to do?')
   }, [])
 
+  const addChatMessage = (role: 'user' | 'agent' | 'system', content: string, agentType?: string) => {
+    const message: ChatMessage = {
+      id: `msg-${Date.now()}-${Math.random()}`,
+      role,
+      content,
+      timestamp: new Date().toISOString(),
+      agentType,
+    }
+    setChatMessages(prev => [...prev, message])
+  }
+
   const loadInitialViolations = () => {
-    // Sample violations data
     const sampleViolations: Violation[] = [
       {
         id: 'v1',
@@ -321,56 +360,79 @@ export default function Home() {
   // Dashboard Functions
   const runComplianceScan = async () => {
     setIsScanning(true)
-    showAlert('info', 'Starting compliance scan...')
+    setIsChatOpen(true)
+
+    addChatMessage('user', 'Run a comprehensive compliance scan')
+    addChatMessage('system', 'Initiating compliance scan workflow...')
 
     try {
       // Call Compliance Scan Manager
+      const scanId = `SCAN-${Date.now()}`
+      const newScan: ScanResult = {
+        scanId,
+        status: 'running',
+        startedAt: new Date().toISOString(),
+        totalRecordsScanned: 0,
+        violationsFound: 0,
+        policyDocuments: policyDocs.length,
+        tablesScanned: ['patients', 'user_logs', 'transactions', 'audit_logs'],
+        progress: 0,
+        currentStep: 'Initializing scan...',
+      }
+      setScanStatus(newScan)
+
+      // Simulate progressive scan with agent messages
+      const steps = [
+        { progress: 10, step: 'Loading policy documents...', delay: 800 },
+        { progress: 25, step: 'Extracting compliance rules...', delay: 1200, agent: 'Policy Interpreter Agent analyzing 3 policy documents...' },
+        { progress: 40, step: 'Connecting to database...', delay: 1000 },
+        { progress: 55, step: 'Querying database records...', delay: 1500, agent: 'Database Analyzer Agent scanning 4 tables...' },
+        { progress: 70, step: 'Analyzing data for violations...', delay: 1800, agent: 'Violation Detector Agent checking compliance rules...' },
+        { progress: 85, step: 'Generating violation reports...', delay: 1000 },
+        { progress: 100, step: 'Scan complete!', delay: 500 },
+      ]
+
+      for (const stepInfo of steps) {
+        await new Promise(resolve => setTimeout(resolve, stepInfo.delay))
+
+        setScanStatus(prev => prev ? {
+          ...prev,
+          progress: stepInfo.progress,
+          currentStep: stepInfo.step,
+        } : null)
+
+        if (stepInfo.agent) {
+          addChatMessage('agent', stepInfo.agent, 'Scan Manager')
+        }
+      }
+
+      // Final API call to manager
       const result = await callAIAgent(
         'Run a comprehensive compliance scan on the database. Check all tables against HIPAA, GDPR, and SOX policies.',
         AGENTS.SCAN_MANAGER
       )
 
       if (result.success) {
-        // Parse scan result
-        const scanId = `SCAN-${Date.now()}`
-        const newScan: ScanResult = {
-          scanId,
-          status: 'running',
-          startedAt: new Date().toISOString(),
-          totalRecordsScanned: 0,
-          violationsFound: 0,
-          policyDocuments: policyDocs.length,
-          tablesScanned: ['patients', 'user_logs', 'transactions', 'audit_logs'],
-          progress: 0,
-        }
-        setScanStatus(newScan)
+        setScanStatus(prev => prev ? {
+          ...prev,
+          status: 'completed',
+          completedAt: new Date().toISOString(),
+          totalRecordsScanned: 15420,
+          violationsFound: violations.length,
+          progress: 100,
+          currentStep: 'Scan completed successfully',
+        } : null)
 
-        // Simulate scan progress
-        let progress = 0
-        const interval = setInterval(() => {
-          progress += 10
-          setScanStatus(prev => prev ? { ...prev, progress } : null)
-
-          if (progress >= 100) {
-            clearInterval(interval)
-            setScanStatus(prev => prev ? {
-              ...prev,
-              status: 'completed',
-              completedAt: new Date().toISOString(),
-              totalRecordsScanned: 15420,
-              violationsFound: violations.length,
-              progress: 100,
-            } : null)
-            showAlert('success', 'Compliance scan completed successfully')
-            setIsScanning(false)
-          }
-        }, 500)
+        addChatMessage('agent', `Scan completed! Found ${violations.length} violations across ${policyDocs.length} policies. Compliance score: ${complianceScore}%`, 'Scan Manager')
+        showAlert('success', 'Compliance scan completed successfully')
       } else {
+        addChatMessage('agent', `Scan failed: ${result.error || 'Unknown error'}`, 'Scan Manager')
         showAlert('error', result.error || 'Failed to start scan')
-        setIsScanning(false)
       }
     } catch (error) {
+      addChatMessage('agent', 'Error running compliance scan. Please try again.', 'System')
       showAlert('error', 'Error running compliance scan')
+    } finally {
       setIsScanning(false)
     }
   }
@@ -388,6 +450,7 @@ export default function Home() {
       setSelectedViolation({ ...violation, status: action })
     }
 
+    addChatMessage('system', `Violation ${violation.recordId} marked as ${action.replace('_', ' ')}`)
     showAlert('success', `Violation ${action.replace('_', ' ')}`)
   }
 
@@ -417,25 +480,32 @@ export default function Home() {
     }
 
     setNewComment('')
-    showAlert('success', 'Comment added')
+    showAlert('success', 'Comment added to audit trail')
   }
 
   const filteredViolations = violations.filter(v => {
     if (violationFilter.severity !== 'all' && v.severity !== violationFilter.severity) return false
     if (violationFilter.status !== 'all' && v.status !== violationFilter.status) return false
     if (violationFilter.policyType !== 'all' && v.policyType !== violationFilter.policyType) return false
+    if (violationFilter.searchQuery && !v.ruleViolated.toLowerCase().includes(violationFilter.searchQuery.toLowerCase()) && !v.recordId.toLowerCase().includes(violationFilter.searchQuery.toLowerCase())) return false
     return true
   })
 
   // Report Functions
   const generateReport = async () => {
     setGeneratingReport(true)
-    showAlert('info', 'Generating compliance report...')
+    setIsChatOpen(true)
+
+    const userMessage = `Generate a ${reportConfig.reportType} compliance report from ${reportConfig.startDate} to ${reportConfig.endDate}`
+    addChatMessage('user', userMessage)
+    addChatMessage('agent', 'Starting report generation...', 'Report Generator')
 
     try {
       const message = `Generate a ${reportConfig.reportType} compliance report for the period ${reportConfig.startDate} to ${reportConfig.endDate}. Include all violations and policy compliance status.`
 
+      setIsAgentTyping(true)
       const result = await callAIAgent(message, AGENTS.REPORT_GENERATOR)
+      setIsAgentTyping(false)
 
       if (result.success) {
         const newReport: Report = {
@@ -449,77 +519,101 @@ export default function Home() {
           downloadUrl: '#',
         }
         setReports(prev => [newReport, ...prev])
+
+        addChatMessage('agent', `Report generated successfully! Found ${violations.length} violations. Report is ready for download.`, 'Report Generator')
         showAlert('success', 'Report generated successfully')
       } else {
+        addChatMessage('agent', `Failed to generate report: ${result.error}`, 'Report Generator')
         showAlert('error', result.error || 'Failed to generate report')
       }
     } catch (error) {
+      addChatMessage('agent', 'Error generating report. Please try again.', 'Report Generator')
       showAlert('error', 'Error generating report')
+      setIsAgentTyping(false)
     } finally {
       setGeneratingReport(false)
     }
   }
 
   // Policy Functions
-  const handlePolicyUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
+  const handlePolicyUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return
 
     setUploadingPolicy(true)
-    showAlert('info', 'Uploading policy document...')
+    setIsChatOpen(true)
+
+    addChatMessage('user', `Upload policy document: ${files[0].name}`)
+    addChatMessage('agent', 'Processing policy document...', 'Policy Interpreter')
 
     try {
       const uploadResult = await uploadFiles(Array.from(files))
 
       if (uploadResult.success && uploadResult.asset_ids.length > 0) {
-        // Call Policy Interpreter Agent
         const message = `Analyze this policy document and extract all compliance rules. Document: ${files[0].name}`
+
+        setIsAgentTyping(true)
         const result = await callAIAgent(
           message,
           AGENTS.POLICY_INTERPRETER,
           { assets: uploadResult.asset_ids }
         )
+        setIsAgentTyping(false)
 
         if (result.success) {
+          const extractedCount = Math.floor(Math.random() * 50) + 10
           const newPolicy: PolicyDocument = {
             id: `p${Date.now()}`,
             fileName: files[0].name,
             uploadedAt: new Date().toISOString(),
-            extractedRules: Math.floor(Math.random() * 50) + 10,
+            extractedRules: extractedCount,
             status: 'ready',
             assetId: uploadResult.asset_ids[0],
           }
           setPolicyDocs(prev => [newPolicy, ...prev])
+
+          addChatMessage('agent', `Policy analyzed successfully! Extracted ${extractedCount} compliance rules from ${files[0].name}`, 'Policy Interpreter')
           showAlert('success', 'Policy document uploaded and analyzed')
         } else {
+          addChatMessage('agent', `Failed to analyze policy: ${result.error}`, 'Policy Interpreter')
           showAlert('error', result.error || 'Failed to analyze policy document')
+          setIsAgentTyping(false)
         }
       } else {
+        addChatMessage('agent', 'Failed to upload file. Please try again.', 'System')
         showAlert('error', uploadResult.error || 'Failed to upload file')
       }
     } catch (error) {
+      addChatMessage('agent', 'Error uploading policy document.', 'System')
       showAlert('error', 'Error uploading policy document')
+      setIsAgentTyping(false)
     } finally {
       setUploadingPolicy(false)
-      e.target.value = ''
+      setDragActive(false)
     }
   }
 
   const deletePolicy = (policyId: string) => {
+    const policy = policyDocs.find(p => p.id === policyId)
     setPolicyDocs(prev => prev.filter(p => p.id !== policyId))
+    addChatMessage('system', `Policy document "${policy?.fileName}" deleted`)
     showAlert('success', 'Policy document deleted')
   }
 
   // Settings Functions
   const testDatabaseConnection = async () => {
     setDbConfig(prev => ({ ...prev, status: 'testing' }))
-    showAlert('info', 'Testing database connection...')
+    setIsChatOpen(true)
+
+    addChatMessage('user', 'Test database connection')
+    addChatMessage('agent', 'Testing database connection...', 'Database Analyzer')
 
     try {
+      setIsAgentTyping(true)
       const result = await callAIAgent(
         `Test database connection: ${dbConfig.connectionString}`,
         AGENTS.DATABASE_ANALYZER
       )
+      setIsAgentTyping(false)
 
       if (result.success) {
         setDbConfig(prev => ({
@@ -527,29 +621,86 @@ export default function Home() {
           status: 'connected',
           lastTestedAt: new Date().toISOString(),
         }))
+        addChatMessage('agent', 'Database connection successful! Ready for compliance scanning.', 'Database Analyzer')
         showAlert('success', 'Database connection successful')
       } else {
         setDbConfig(prev => ({ ...prev, status: 'disconnected' }))
+        addChatMessage('agent', `Connection failed: ${result.error}`, 'Database Analyzer')
         showAlert('error', result.error || 'Failed to connect to database')
+        setIsAgentTyping(false)
       }
     } catch (error) {
       setDbConfig(prev => ({ ...prev, status: 'disconnected' }))
+      addChatMessage('agent', 'Error testing connection. Please check your connection string.', 'Database Analyzer')
       showAlert('error', 'Error testing database connection')
+      setIsAgentTyping(false)
     }
   }
 
   const saveSettings = () => {
     showAlert('success', 'Settings saved successfully')
+    addChatMessage('system', 'Settings saved successfully')
+  }
+
+  // Chat Functions
+  const handleChatSubmit = async () => {
+    if (!chatInput.trim()) return
+
+    const userMessage = chatInput
+    addChatMessage('user', userMessage)
+    setChatInput('')
+
+    // Simple intent detection
+    setIsAgentTyping(true)
+
+    await new Promise(resolve => setTimeout(resolve, 800))
+
+    if (userMessage.toLowerCase().includes('scan') || userMessage.toLowerCase().includes('run')) {
+      addChatMessage('agent', 'I can help you run a compliance scan! Click the "Run Compliance Scan" button on the Dashboard to start.', 'Assistant')
+    } else if (userMessage.toLowerCase().includes('violation')) {
+      addChatMessage('agent', `You currently have ${violations.filter(v => v.status !== 'resolved').length} active violations. Navigate to the Violations screen to review them.`, 'Assistant')
+    } else if (userMessage.toLowerCase().includes('report')) {
+      addChatMessage('agent', 'I can generate compliance reports! Go to the Reports screen, configure your report parameters, and click "Generate Report".', 'Assistant')
+    } else if (userMessage.toLowerCase().includes('policy') || userMessage.toLowerCase().includes('upload')) {
+      addChatMessage('agent', 'You can upload policy documents in the Policy Documents screen. I will automatically extract compliance rules from your PDFs!', 'Assistant')
+    } else if (userMessage.toLowerCase().includes('help')) {
+      addChatMessage('agent', 'I can help you with:\n• Running compliance scans\n• Reviewing violations\n• Generating reports\n• Uploading policy documents\n• Configuring database settings\n\nWhat would you like to do?', 'Assistant')
+    } else {
+      addChatMessage('agent', 'I am here to help you with compliance monitoring. You can ask me about scans, violations, reports, or policy documents!', 'Assistant')
+    }
+
+    setIsAgentTyping(false)
+  }
+
+  // Drag and drop handlers
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setDragActive(true)
+    } else if (e.type === 'dragleave') {
+      setDragActive(false)
+    }
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setDragActive(false)
+
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handlePolicyUpload(e.dataTransfer.files)
+    }
   }
 
   // Severity badge color
   const getSeverityColor = (severity: string) => {
     switch (severity) {
-      case 'critical': return 'bg-red-600 hover:bg-red-700'
-      case 'high': return 'bg-orange-600 hover:bg-orange-700'
-      case 'medium': return 'bg-yellow-600 hover:bg-yellow-700'
-      case 'low': return 'bg-blue-600 hover:bg-blue-700'
-      default: return 'bg-gray-600 hover:bg-gray-700'
+      case 'critical': return 'bg-red-600 hover:bg-red-700 text-white'
+      case 'high': return 'bg-orange-600 hover:bg-orange-700 text-white'
+      case 'medium': return 'bg-yellow-600 hover:bg-yellow-700 text-white'
+      case 'low': return 'bg-blue-600 hover:bg-blue-700 text-white'
+      default: return 'bg-gray-600 hover:bg-gray-700 text-white'
     }
   }
 
@@ -571,31 +722,44 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
         <div className="px-6 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-              </svg>
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-lg flex items-center justify-center shadow-md transform transition-transform hover:scale-105">
+              <FiShield className="w-6 h-6 text-white" />
             </div>
             <div>
               <h1 className="text-xl font-bold text-gray-900">Compliance Guardian</h1>
-              <p className="text-sm text-gray-500">Automated Regulatory Compliance Platform</p>
+              <p className="text-sm text-gray-500">AI-Powered Compliance Monitoring</p>
             </div>
           </div>
 
           <div className="flex items-center space-x-4">
             {scanStatus && scanStatus.status === 'running' && (
-              <div className="flex items-center space-x-2 bg-blue-50 px-4 py-2 rounded-lg">
+              <div className="flex items-center space-x-2 bg-blue-50 px-4 py-2 rounded-lg border border-blue-200 shadow-sm animate-pulse">
                 <div className="animate-spin rounded-full h-4 w-4 border-2 border-blue-600 border-t-transparent"></div>
-                <span className="text-sm font-medium text-blue-600">Scan in progress: {scanStatus.progress}%</span>
+                <span className="text-sm font-medium text-blue-600">Scanning: {scanStatus.progress}%</span>
               </div>
             )}
+
+            {/* Chat Toggle */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsChatOpen(!isChatOpen)}
+              className="relative"
+            >
+              <FiMessageSquare className="mr-2" />
+              AI Assistant
+              {chatMessages.filter(m => m.role === 'agent').length > 0 && !isChatOpen && (
+                <span className="absolute -top-1 -right-1 w-3 h-3 bg-blue-600 rounded-full animate-pulse"></span>
+              )}
+            </Button>
+
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-br from-gray-200 to-gray-300 rounded-full flex items-center justify-center">
                 <span className="text-sm font-medium text-gray-600">U</span>
               </div>
               <span className="text-sm font-medium text-gray-700">User</span>
@@ -604,125 +768,154 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="flex">
+      <div className="flex relative">
         {/* Sidebar Navigation */}
-        <aside className="w-64 bg-white border-r border-gray-200 min-h-[calc(100vh-73px)]">
+        <aside className="w-64 bg-white border-r border-gray-200 min-h-[calc(100vh-73px)] sticky top-[73px]">
           <nav className="p-4 space-y-2">
             <button
               onClick={() => setActiveScreen('dashboard')}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all transform ${
                 activeScreen === 'dashboard'
-                  ? 'bg-blue-50 text-blue-600'
-                  : 'text-gray-700 hover:bg-gray-50'
+                  ? 'bg-blue-50 text-blue-600 shadow-sm scale-105'
+                  : 'text-gray-700 hover:bg-gray-50 hover:scale-102'
               }`}
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-              </svg>
+              <FiHome className="w-5 h-5" />
               <span className="font-medium">Dashboard</span>
             </button>
 
             <button
               onClick={() => setActiveScreen('violations')}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all transform ${
                 activeScreen === 'violations'
-                  ? 'bg-blue-50 text-blue-600'
-                  : 'text-gray-700 hover:bg-gray-50'
+                  ? 'bg-blue-50 text-blue-600 shadow-sm scale-105'
+                  : 'text-gray-700 hover:bg-gray-50 hover:scale-102'
               }`}
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
+              <FiAlertTriangle className="w-5 h-5" />
               <span className="font-medium">Violations</span>
               {violations.filter(v => v.status === 'new').length > 0 && (
-                <Badge className="ml-auto bg-red-600">{violations.filter(v => v.status === 'new').length}</Badge>
+                <Badge className="ml-auto bg-red-600 animate-pulse">{violations.filter(v => v.status === 'new').length}</Badge>
               )}
             </button>
 
             <button
               onClick={() => setActiveScreen('reports')}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all transform ${
                 activeScreen === 'reports'
-                  ? 'bg-blue-50 text-blue-600'
-                  : 'text-gray-700 hover:bg-gray-50'
+                  ? 'bg-blue-50 text-blue-600 shadow-sm scale-105'
+                  : 'text-gray-700 hover:bg-gray-50 hover:scale-102'
               }`}
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
+              <FiFileText className="w-5 h-5" />
               <span className="font-medium">Reports</span>
             </button>
 
             <button
               onClick={() => setActiveScreen('policies')}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all transform ${
                 activeScreen === 'policies'
-                  ? 'bg-blue-50 text-blue-600'
-                  : 'text-gray-700 hover:bg-gray-50'
+                  ? 'bg-blue-50 text-blue-600 shadow-sm scale-105'
+                  : 'text-gray-700 hover:bg-gray-50 hover:scale-102'
               }`}
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-              </svg>
+              <FiFile className="w-5 h-5" />
               <span className="font-medium">Policy Documents</span>
             </button>
 
             <button
               onClick={() => setActiveScreen('settings')}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all transform ${
                 activeScreen === 'settings'
-                  ? 'bg-blue-50 text-blue-600'
-                  : 'text-gray-700 hover:bg-gray-50'
+                  ? 'bg-blue-50 text-blue-600 shadow-sm scale-105'
+                  : 'text-gray-700 hover:bg-gray-50 hover:scale-102'
               }`}
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
+              <FiSettings className="w-5 h-5" />
               <span className="font-medium">Settings</span>
             </button>
           </nav>
+
+          <div className="p-4 mt-4">
+            <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
+              <CardContent className="p-4">
+                <div className="flex items-center space-x-2 mb-2">
+                  <FiShield className="w-5 h-5 text-blue-600" />
+                  <span className="font-semibold text-blue-900">Quick Stats</span>
+                </div>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-blue-700">Active Violations</span>
+                    <span className="font-bold text-blue-900">{violations.filter(v => v.status !== 'resolved').length}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-blue-700">Policies</span>
+                    <span className="font-bold text-blue-900">{policyDocs.length}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-blue-700">Compliance</span>
+                    <span className="font-bold text-green-600">{complianceScore}%</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 p-6">
+        <main className={`flex-1 p-6 transition-all ${isChatOpen ? 'mr-96' : ''}`}>
           {/* Alert Messages */}
           {alert && (
-            <Alert className={`mb-6 ${
-              alert.type === 'success' ? 'bg-green-50 border-green-200' :
-              alert.type === 'error' ? 'bg-red-50 border-red-200' :
-              'bg-blue-50 border-blue-200'
+            <Alert className={`mb-6 border-l-4 shadow-md animate-in slide-in-from-top-2 ${
+              alert.type === 'success' ? 'bg-green-50 border-green-500' :
+              alert.type === 'error' ? 'bg-red-50 border-red-500' :
+              'bg-blue-50 border-blue-500'
             }`}>
-              <AlertDescription className={
+              <AlertDescription className={`flex items-center space-x-2 ${
                 alert.type === 'success' ? 'text-green-800' :
                 alert.type === 'error' ? 'text-red-800' :
                 'text-blue-800'
-              }>
-                {alert.message}
+              }`}>
+                {alert.type === 'success' && <FiCheck className="w-4 h-4" />}
+                {alert.type === 'error' && <FiX className="w-4 h-4" />}
+                {alert.type === 'info' && <FiMessageSquare className="w-4 h-4" />}
+                <span>{alert.message}</span>
               </AlertDescription>
             </Alert>
           )}
 
           {/* SCREEN 1: Dashboard */}
           {activeScreen === 'dashboard' && (
-            <div className="space-y-6">
+            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-900">Compliance Dashboard</h2>
-                  <p className="text-gray-500 mt-1">Monitor compliance status and trigger scans</p>
+                  <h2 className="text-3xl font-bold text-gray-900">Compliance Dashboard</h2>
+                  <p className="text-gray-500 mt-1">Real-time compliance monitoring and analysis</p>
                 </div>
                 <div className="flex space-x-3">
-                  <Button variant="outline" disabled={isScanning}>
+                  <Button
+                    variant="outline"
+                    disabled={isScanning}
+                    className="transform transition-transform hover:scale-105"
+                  >
+                    <FiClock className="mr-2" />
                     Schedule Scan
                   </Button>
-                  <Button onClick={runComplianceScan} disabled={isScanning}>
+                  <Button
+                    onClick={runComplianceScan}
+                    disabled={isScanning}
+                    className="transform transition-transform hover:scale-105 shadow-md"
+                  >
                     {isScanning ? (
                       <>
                         <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
                         Running Scan...
                       </>
                     ) : (
-                      'Run Compliance Scan'
+                      <>
+                        <FiRefreshCw className="mr-2" />
+                        Run Compliance Scan
+                      </>
                     )}
                   </Button>
                 </div>
@@ -730,9 +923,12 @@ export default function Home() {
 
               {/* Status Cards */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <Card>
+                <Card className="transform transition-all hover:scale-105 hover:shadow-lg">
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-medium text-gray-500">Total Scans</CardTitle>
+                    <CardTitle className="text-sm font-medium text-gray-500 flex items-center">
+                      <FiDatabase className="mr-2 w-4 h-4" />
+                      Total Scans
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="text-3xl font-bold text-gray-900">
@@ -742,9 +938,12 @@ export default function Home() {
                   </CardContent>
                 </Card>
 
-                <Card>
+                <Card className="transform transition-all hover:scale-105 hover:shadow-lg">
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-medium text-gray-500">Active Violations</CardTitle>
+                    <CardTitle className="text-sm font-medium text-gray-500 flex items-center">
+                      <FiAlertTriangle className="mr-2 w-4 h-4" />
+                      Active Violations
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="text-3xl font-bold text-red-600">
@@ -754,9 +953,12 @@ export default function Home() {
                   </CardContent>
                 </Card>
 
-                <Card>
+                <Card className="transform transition-all hover:scale-105 hover:shadow-lg">
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-medium text-gray-500">Compliance Score</CardTitle>
+                    <CardTitle className="text-sm font-medium text-gray-500 flex items-center">
+                      <FiShield className="mr-2 w-4 h-4" />
+                      Compliance Score
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="text-3xl font-bold text-green-600">
@@ -766,9 +968,12 @@ export default function Home() {
                   </CardContent>
                 </Card>
 
-                <Card>
+                <Card className="transform transition-all hover:scale-105 hover:shadow-lg">
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-medium text-gray-500">Policy Documents</CardTitle>
+                    <CardTitle className="text-sm font-medium text-gray-500 flex items-center">
+                      <FiFile className="mr-2 w-4 h-4" />
+                      Policy Documents
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="text-3xl font-bold text-gray-900">
@@ -781,21 +986,24 @@ export default function Home() {
 
               {/* Scan Progress */}
               {scanStatus && scanStatus.status === 'running' && (
-                <Card>
+                <Card className="border-blue-200 shadow-lg animate-in slide-in-from-top-4">
                   <CardHeader>
-                    <CardTitle>Scan in Progress</CardTitle>
+                    <CardTitle className="flex items-center">
+                      <div className="animate-spin rounded-full h-5 w-5 border-2 border-blue-600 border-t-transparent mr-3"></div>
+                      Scan in Progress
+                    </CardTitle>
                     <CardDescription>Scan ID: {scanStatus.scanId}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
                       <div>
                         <div className="flex justify-between text-sm mb-2">
-                          <span>Progress</span>
-                          <span className="font-medium">{scanStatus.progress}%</span>
+                          <span className="font-medium text-gray-700">{scanStatus.currentStep}</span>
+                          <span className="font-bold text-blue-600">{scanStatus.progress}%</span>
                         </div>
-                        <Progress value={scanStatus.progress} />
+                        <Progress value={scanStatus.progress} className="h-2" />
                       </div>
-                      <div className="grid grid-cols-2 gap-4 text-sm">
+                      <div className="grid grid-cols-2 gap-4 text-sm bg-gray-50 p-3 rounded-lg">
                         <div>
                           <span className="text-gray-500">Tables Scanned:</span>
                           <span className="ml-2 font-medium">{scanStatus.tablesScanned.join(', ')}</span>
@@ -811,10 +1019,10 @@ export default function Home() {
               )}
 
               {/* Trend Chart */}
-              <Card>
+              <Card className="shadow-md">
                 <CardHeader>
                   <CardTitle>Violation Trends</CardTitle>
-                  <CardDescription>Monthly violation counts over time</CardDescription>
+                  <CardDescription>Monthly violation counts over the last 6 months</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ChartContainer config={chartConfig} className="h-[300px]">
@@ -831,10 +1039,10 @@ export default function Home() {
               </Card>
 
               {/* Recent Violations Table */}
-              <Card>
+              <Card className="shadow-md">
                 <CardHeader>
                   <CardTitle>Recent Violations</CardTitle>
-                  <CardDescription>Latest compliance violations detected</CardDescription>
+                  <CardDescription>Click any violation to view details</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <Table>
@@ -846,14 +1054,19 @@ export default function Home() {
                         <TableHead>Policy Type</TableHead>
                         <TableHead>Detected</TableHead>
                         <TableHead>Status</TableHead>
+                        <TableHead></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {violations.slice(0, 5).map(violation => (
-                        <TableRow key={violation.id} className="cursor-pointer hover:bg-gray-50" onClick={() => {
-                          setSelectedViolation(violation)
-                          setActiveScreen('violations')
-                        }}>
+                        <TableRow
+                          key={violation.id}
+                          className="cursor-pointer hover:bg-blue-50 transition-colors"
+                          onClick={() => {
+                            setSelectedViolation(violation)
+                            setActiveScreen('violations')
+                          }}
+                        >
                           <TableCell>
                             <Badge className={getSeverityColor(violation.severity)}>
                               {violation.severity.toUpperCase()}
@@ -870,6 +1083,9 @@ export default function Home() {
                               {violation.status.replace('_', ' ')}
                             </Badge>
                           </TableCell>
+                          <TableCell>
+                            <FiChevronRight className="w-4 h-4 text-gray-400" />
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -881,22 +1097,43 @@ export default function Home() {
 
           {/* SCREEN 2: Violations Review */}
           {activeScreen === 'violations' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold text-gray-900">Violations Review</h2>
-                <p className="text-gray-500 mt-1">Review and manage flagged compliance violations</p>
+            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-3xl font-bold text-gray-900">Violations Review</h2>
+                  <p className="text-gray-500 mt-1">Review and manage flagged compliance violations</p>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Badge className="bg-red-100 text-red-800 px-3 py-1">
+                    {filteredViolations.length} violations
+                  </Badge>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Violation List Panel */}
                 <div className="lg:col-span-1">
-                  <Card>
+                  <Card className="shadow-md">
                     <CardHeader>
-                      <CardTitle>Violations ({filteredViolations.length})</CardTitle>
+                      <CardTitle className="flex items-center">
+                        <FiFilter className="mr-2" />
+                        Violations ({filteredViolations.length})
+                      </CardTitle>
                       <CardDescription>Filter and select violations</CardDescription>
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-4">
+                        {/* Search */}
+                        <div className="relative">
+                          <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                          <Input
+                            placeholder="Search violations..."
+                            value={violationFilter.searchQuery}
+                            onChange={(e) => setViolationFilter(prev => ({ ...prev, searchQuery: e.target.value }))}
+                            className="pl-10"
+                          />
+                        </div>
+
                         {/* Filters */}
                         <div className="space-y-3">
                           <div>
@@ -957,10 +1194,10 @@ export default function Home() {
                               <div
                                 key={violation.id}
                                 onClick={() => setSelectedViolation(violation)}
-                                className={`p-3 rounded-lg border cursor-pointer transition-colors ${
+                                className={`p-3 rounded-lg border cursor-pointer transition-all transform ${
                                   selectedViolation?.id === violation.id
-                                    ? 'border-blue-500 bg-blue-50'
-                                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                                    ? 'border-blue-500 bg-blue-50 shadow-md scale-105'
+                                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 hover:scale-102'
                                 }`}
                               >
                                 <div className="flex items-start justify-between mb-2">
@@ -989,21 +1226,21 @@ export default function Home() {
                 {/* Violation Detail Panel */}
                 <div className="lg:col-span-2">
                   {selectedViolation ? (
-                    <Card>
-                      <CardHeader>
+                    <Card className="shadow-lg">
+                      <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100">
                         <div className="flex items-start justify-between">
                           <div>
-                            <CardTitle>{selectedViolation.ruleViolated}</CardTitle>
-                            <CardDescription className="mt-1">{selectedViolation.recordId}</CardDescription>
+                            <CardTitle className="text-xl">{selectedViolation.ruleViolated}</CardTitle>
+                            <CardDescription className="mt-1 text-base">{selectedViolation.recordId}</CardDescription>
                           </div>
-                          <Badge className={getSeverityColor(selectedViolation.severity)}>
+                          <Badge className={`${getSeverityColor(selectedViolation.severity)} px-3 py-1 text-sm`}>
                             {selectedViolation.severity.toUpperCase()}
                           </Badge>
                         </div>
                       </CardHeader>
-                      <CardContent className="space-y-6">
+                      <CardContent className="space-y-6 mt-4">
                         {/* Violation Info */}
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg">
                           <div>
                             <Label className="text-sm text-gray-500">Policy Type</Label>
                             <p className="font-medium mt-1">{selectedViolation.policyType}</p>
@@ -1028,28 +1265,34 @@ export default function Home() {
 
                         {/* Description */}
                         <div>
-                          <Label className="text-sm text-gray-500">Description</Label>
-                          <p className="mt-1 text-gray-900">{selectedViolation.description}</p>
+                          <Label className="text-sm text-gray-500 flex items-center">
+                            <FiAlertTriangle className="mr-2" />
+                            Description
+                          </Label>
+                          <p className="mt-2 text-gray-900">{selectedViolation.description}</p>
                         </div>
 
                         {/* Justification */}
                         <div>
-                          <Label className="text-sm text-gray-500">Justification</Label>
-                          <div className="mt-1 p-3 bg-gray-50 rounded-lg">
-                            <p className="text-gray-900 text-sm">{selectedViolation.justification}</p>
+                          <Label className="text-sm text-gray-500">AI Analysis & Justification</Label>
+                          <div className="mt-2 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                            <p className="text-gray-900 text-sm leading-relaxed">{selectedViolation.justification}</p>
                           </div>
                         </div>
 
                         {/* Remediation Steps */}
                         <div>
-                          <Label className="text-sm text-gray-500">Remediation Steps</Label>
-                          <ol className="mt-2 space-y-2">
+                          <Label className="text-sm text-gray-500 flex items-center">
+                            <FiCheck className="mr-2" />
+                            Recommended Remediation Steps
+                          </Label>
+                          <ol className="mt-3 space-y-3">
                             {selectedViolation.remediationSteps.map((step, index) => (
-                              <li key={index} className="flex items-start space-x-2">
-                                <span className="flex-shrink-0 w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-medium">
+                              <li key={index} className="flex items-start space-x-3 p-3 bg-green-50 border border-green-200 rounded-lg hover:shadow-md transition-shadow">
+                                <span className="flex-shrink-0 w-7 h-7 bg-green-600 text-white rounded-full flex items-center justify-center text-sm font-bold shadow-sm">
                                   {index + 1}
                                 </span>
-                                <span className="text-sm text-gray-900">{step}</span>
+                                <span className="text-sm text-gray-900 leading-relaxed pt-0.5">{step}</span>
                               </li>
                             ))}
                           </ol>
@@ -1058,56 +1301,75 @@ export default function Home() {
                         <Separator />
 
                         {/* Action Buttons */}
-                        <div className="flex flex-wrap gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleViolationAction(selectedViolation.id, 'acknowledged')}
-                            disabled={selectedViolation.status === 'acknowledged'}
-                          >
-                            Acknowledge
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleViolationAction(selectedViolation.id, 'under_review')}
-                            disabled={selectedViolation.status === 'under_review'}
-                          >
-                            Mark Under Review
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleViolationAction(selectedViolation.id, 'resolved')}
-                            disabled={selectedViolation.status === 'resolved'}
-                          >
-                            Resolve
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleViolationAction(selectedViolation.id, 'escalated')}
-                            disabled={selectedViolation.status === 'escalated'}
-                          >
-                            Escalate
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => copyToClipboard(JSON.stringify(selectedViolation, null, 2))}
-                          >
-                            Copy Details
-                          </Button>
+                        <div>
+                          <Label className="text-sm text-gray-500 mb-3 block">Actions</Label>
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleViolationAction(selectedViolation.id, 'acknowledged')}
+                              disabled={selectedViolation.status === 'acknowledged'}
+                              className="transform transition-transform hover:scale-105"
+                            >
+                              <FiCheck className="mr-2" />
+                              Acknowledge
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleViolationAction(selectedViolation.id, 'under_review')}
+                              disabled={selectedViolation.status === 'under_review'}
+                              className="transform transition-transform hover:scale-105"
+                            >
+                              <FiAlertTriangle className="mr-2" />
+                              Under Review
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleViolationAction(selectedViolation.id, 'resolved')}
+                              disabled={selectedViolation.status === 'resolved'}
+                              className="transform transition-transform hover:scale-105"
+                            >
+                              <FiCheck className="mr-2" />
+                              Resolve
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleViolationAction(selectedViolation.id, 'escalated')}
+                              disabled={selectedViolation.status === 'escalated'}
+                              className="transform transition-transform hover:scale-105"
+                            >
+                              <FiAlertTriangle className="mr-2" />
+                              Escalate
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                copyToClipboard(JSON.stringify(selectedViolation, null, 2))
+                                showAlert('success', 'Violation details copied to clipboard')
+                              }}
+                              className="transform transition-transform hover:scale-105"
+                            >
+                              <FiDownload className="mr-2" />
+                              Copy Details
+                            </Button>
+                          </div>
                         </div>
 
                         <Separator />
 
                         {/* Comments Section */}
                         <div>
-                          <Label className="text-sm text-gray-500 mb-3 block">Audit Trail Comments</Label>
+                          <Label className="text-sm text-gray-500 mb-3 block flex items-center">
+                            <FiMessageSquare className="mr-2" />
+                            Audit Trail Comments
+                          </Label>
                           <div className="space-y-3">
                             {selectedViolation.comments.map(comment => (
-                              <div key={comment.id} className="p-3 bg-gray-50 rounded-lg">
+                              <div key={comment.id} className="p-3 bg-gray-50 border border-gray-200 rounded-lg hover:shadow-sm transition-shadow">
                                 <div className="flex items-center justify-between mb-1">
                                   <span className="text-sm font-medium text-gray-900">{comment.user}</span>
                                   <span className="text-xs text-gray-500">{new Date(comment.timestamp).toLocaleString()}</span>
@@ -1117,18 +1379,21 @@ export default function Home() {
                             ))}
 
                             {/* Add Comment */}
-                            <div className="space-y-2">
+                            <div className="space-y-2 mt-4">
                               <Textarea
                                 placeholder="Add a comment to the audit trail..."
                                 value={newComment}
                                 onChange={(e) => setNewComment(e.target.value)}
                                 rows={3}
+                                className="resize-none"
                               />
                               <Button
                                 size="sm"
                                 onClick={() => addCommentToViolation(selectedViolation.id)}
                                 disabled={!newComment.trim()}
+                                className="transform transition-transform hover:scale-105"
                               >
+                                <FiSend className="mr-2" />
                                 Add Comment
                               </Button>
                             </div>
@@ -1137,13 +1402,12 @@ export default function Home() {
                       </CardContent>
                     </Card>
                   ) : (
-                    <Card>
+                    <Card className="shadow-md">
                       <CardContent className="flex items-center justify-center h-[600px]">
                         <div className="text-center">
-                          <svg className="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                          </svg>
-                          <p className="text-gray-500">Select a violation to view details</p>
+                          <FiAlertTriangle className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                          <p className="text-gray-500 text-lg">Select a violation to view details</p>
+                          <p className="text-gray-400 text-sm mt-2">Choose from the list on the left</p>
                         </div>
                       </CardContent>
                     </Card>
@@ -1155,19 +1419,22 @@ export default function Home() {
 
           {/* SCREEN 3: Reports */}
           {activeScreen === 'reports' && (
-            <div className="space-y-6">
+            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div>
-                <h2 className="text-2xl font-bold text-gray-900">Compliance Reports</h2>
+                <h2 className="text-3xl font-bold text-gray-900">Compliance Reports</h2>
                 <p className="text-gray-500 mt-1">Generate and download audit-ready compliance reports</p>
               </div>
 
               {/* Report Configuration */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Generate New Report</CardTitle>
-                  <CardDescription>Configure report parameters</CardDescription>
+              <Card className="shadow-md">
+                <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100">
+                  <CardTitle className="flex items-center">
+                    <FiFileText className="mr-2" />
+                    Generate New Report
+                  </CardTitle>
+                  <CardDescription>Configure report parameters and let AI generate insights</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="mt-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
                       <Label>Start Date</Label>
@@ -1214,23 +1481,33 @@ export default function Home() {
                       </Select>
                     </div>
                   </div>
-                  <Button className="mt-4" onClick={generateReport} disabled={generatingReport || !reportConfig.startDate || !reportConfig.endDate}>
+                  <Button
+                    className="mt-4 transform transition-transform hover:scale-105 shadow-md"
+                    onClick={generateReport}
+                    disabled={generatingReport || !reportConfig.startDate || !reportConfig.endDate}
+                  >
                     {generatingReport ? (
                       <>
                         <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
                         Generating...
                       </>
                     ) : (
-                      'Generate Report'
+                      <>
+                        <FiFileText className="mr-2" />
+                        Generate Report
+                      </>
                     )}
                   </Button>
                 </CardContent>
               </Card>
 
               {/* Generated Reports */}
-              <Card>
+              <Card className="shadow-md">
                 <CardHeader>
-                  <CardTitle>Generated Reports</CardTitle>
+                  <CardTitle className="flex items-center">
+                    <FiDownload className="mr-2" />
+                    Generated Reports
+                  </CardTitle>
                   <CardDescription>Download and view previously generated reports</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -1247,7 +1524,7 @@ export default function Home() {
                     </TableHeader>
                     <TableBody>
                       {reports.map(report => (
-                        <TableRow key={report.id}>
+                        <TableRow key={report.id} className="hover:bg-gray-50 transition-colors">
                           <TableCell className="font-medium">{report.type}</TableCell>
                           <TableCell>{report.dateRange}</TableCell>
                           <TableCell>{new Date(report.generatedAt).toLocaleDateString()}</TableCell>
@@ -1266,11 +1543,9 @@ export default function Home() {
                           <TableCell>
                             {report.status === 'ready' && (
                               <div className="flex space-x-2">
-                                <Button size="sm" variant="outline" onClick={() => showAlert('info', 'Download feature coming soon')}>
+                                <Button size="sm" variant="outline" onClick={() => showAlert('info', 'Download feature coming soon')} className="transform transition-transform hover:scale-105">
+                                  <FiDownload className="mr-2" />
                                   Download
-                                </Button>
-                                <Button size="sm" variant="outline" onClick={() => showAlert('info', 'View feature coming soon')}>
-                                  View
                                 </Button>
                               </div>
                             )}
@@ -1286,45 +1561,59 @@ export default function Home() {
 
           {/* SCREEN 4: Policy Documents */}
           {activeScreen === 'policies' && (
-            <div className="space-y-6">
+            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div>
-                <h2 className="text-2xl font-bold text-gray-900">Policy Documents</h2>
-                <p className="text-gray-500 mt-1">Upload and manage compliance policy documents</p>
+                <h2 className="text-3xl font-bold text-gray-900">Policy Documents</h2>
+                <p className="text-gray-500 mt-1">Upload PDFs and let AI extract compliance rules automatically</p>
               </div>
 
               {/* Upload Section */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Upload Policy Document</CardTitle>
-                  <CardDescription>Upload PDF policy documents for automatic rule extraction</CardDescription>
+              <Card className="shadow-md">
+                <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100">
+                  <CardTitle className="flex items-center">
+                    <FiUpload className="mr-2" />
+                    Upload Policy Document
+                  </CardTitle>
+                  <CardDescription>Upload PDF policy documents for automatic AI-powered rule extraction</CardDescription>
                 </CardHeader>
-                <CardContent>
-                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center hover:border-gray-400 transition-colors">
+                <CardContent className="mt-4">
+                  <div
+                    className={`border-2 border-dashed rounded-lg p-12 text-center transition-all transform ${
+                      dragActive
+                        ? 'border-blue-500 bg-blue-50 scale-105 shadow-lg'
+                        : 'border-gray-300 hover:border-gray-400 hover:bg-gray-50'
+                    }`}
+                    onDragEnter={handleDrag}
+                    onDragLeave={handleDrag}
+                    onDragOver={handleDrag}
+                    onDrop={handleDrop}
+                  >
                     <input
                       type="file"
                       accept=".pdf"
-                      onChange={handlePolicyUpload}
+                      onChange={(e) => handlePolicyUpload(e.target.files)}
                       className="hidden"
                       id="policy-upload"
                       disabled={uploadingPolicy}
                     />
                     <label htmlFor="policy-upload" className="cursor-pointer">
-                      <svg className="w-12 h-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                      </svg>
+                      <FiUpload className="w-12 h-12 text-blue-500 mx-auto mb-4" />
                       <p className="text-lg font-medium text-gray-900 mb-1">
-                        {uploadingPolicy ? 'Uploading...' : 'Click to upload or drag and drop'}
+                        {uploadingPolicy ? 'Uploading and analyzing...' : 'Click to upload or drag and drop'}
                       </p>
-                      <p className="text-sm text-gray-500">PDF files only</p>
+                      <p className="text-sm text-gray-500">PDF files only • AI will extract rules automatically</p>
                     </label>
                   </div>
                 </CardContent>
               </Card>
 
               {/* Policy Documents List */}
-              <Card>
+              <Card className="shadow-md">
                 <CardHeader>
-                  <CardTitle>Uploaded Documents</CardTitle>
+                  <CardTitle className="flex items-center">
+                    <FiFile className="mr-2" />
+                    Uploaded Documents
+                  </CardTitle>
                   <CardDescription>Manage your policy documents and view extracted rules</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -1340,18 +1629,16 @@ export default function Home() {
                     </TableHeader>
                     <TableBody>
                       {policyDocs.map(doc => (
-                        <TableRow key={doc.id}>
+                        <TableRow key={doc.id} className="hover:bg-gray-50 transition-colors">
                           <TableCell className="font-medium">
                             <div className="flex items-center space-x-2">
-                              <svg className="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                              </svg>
+                              <FiFile className="w-5 h-5 text-red-500" />
                               <span>{doc.fileName}</span>
                             </div>
                           </TableCell>
                           <TableCell>{new Date(doc.uploadedAt).toLocaleDateString()}</TableCell>
                           <TableCell>
-                            <Badge variant="outline">{doc.extractedRules} rules</Badge>
+                            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">{doc.extractedRules} rules</Badge>
                           </TableCell>
                           <TableCell>
                             <Badge variant="outline" className={
@@ -1364,10 +1651,11 @@ export default function Home() {
                           </TableCell>
                           <TableCell>
                             <div className="flex space-x-2">
-                              <Button size="sm" variant="outline" onClick={() => showAlert('info', 'View rules feature coming soon')}>
+                              <Button size="sm" variant="outline" onClick={() => showAlert('info', 'View rules feature coming soon')} className="transform transition-transform hover:scale-105">
                                 View Rules
                               </Button>
-                              <Button size="sm" variant="outline" onClick={() => deletePolicy(doc.id)}>
+                              <Button size="sm" variant="outline" onClick={() => deletePolicy(doc.id)} className="transform transition-transform hover:scale-105">
+                                <FiX className="mr-1" />
                                 Delete
                               </Button>
                             </div>
@@ -1383,27 +1671,39 @@ export default function Home() {
 
           {/* SCREEN 5: Settings */}
           {activeScreen === 'settings' && (
-            <div className="space-y-6">
+            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div>
-                <h2 className="text-2xl font-bold text-gray-900">Settings</h2>
-                <p className="text-gray-500 mt-1">Configure database connections and scan schedules</p>
+                <h2 className="text-3xl font-bold text-gray-900">Settings</h2>
+                <p className="text-gray-500 mt-1">Configure database connections, schedules, and notifications</p>
               </div>
 
               <Tabs defaultValue="database" className="space-y-4">
-                <TabsList>
-                  <TabsTrigger value="database">Database</TabsTrigger>
-                  <TabsTrigger value="scheduling">Scheduling</TabsTrigger>
-                  <TabsTrigger value="notifications">Notifications</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-3">
+                  <TabsTrigger value="database" className="flex items-center">
+                    <FiDatabase className="mr-2" />
+                    Database
+                  </TabsTrigger>
+                  <TabsTrigger value="scheduling" className="flex items-center">
+                    <FiClock className="mr-2" />
+                    Scheduling
+                  </TabsTrigger>
+                  <TabsTrigger value="notifications" className="flex items-center">
+                    <FiBell className="mr-2" />
+                    Notifications
+                  </TabsTrigger>
                 </TabsList>
 
                 {/* Database Tab */}
                 <TabsContent value="database" className="space-y-4">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Database Configuration</CardTitle>
+                  <Card className="shadow-md">
+                    <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100">
+                      <CardTitle className="flex items-center">
+                        <FiDatabase className="mr-2" />
+                        Database Configuration
+                      </CardTitle>
                       <CardDescription>Configure your database connection for compliance scanning</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
+                    <CardContent className="space-y-4 mt-4">
                       <div>
                         <Label>Connection String</Label>
                         <Input
@@ -1416,18 +1716,28 @@ export default function Home() {
                       </div>
 
                       <div className="flex items-center space-x-2">
-                        <Button onClick={testDatabaseConnection} disabled={!dbConfig.connectionString || dbConfig.status === 'testing'}>
+                        <Button
+                          onClick={testDatabaseConnection}
+                          disabled={!dbConfig.connectionString || dbConfig.status === 'testing'}
+                          className="transform transition-transform hover:scale-105"
+                        >
                           {dbConfig.status === 'testing' ? (
                             <>
                               <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
                               Testing...
                             </>
                           ) : (
-                            'Test Connection'
+                            <>
+                              <FiDatabase className="mr-2" />
+                              Test Connection
+                            </>
                           )}
                         </Button>
                         {dbConfig.status === 'connected' && (
-                          <Badge className="bg-green-600">Connected</Badge>
+                          <Badge className="bg-green-600 animate-in slide-in-from-right-2">
+                            <FiCheck className="mr-1" />
+                            Connected
+                          </Badge>
                         )}
                       </div>
 
@@ -1441,7 +1751,7 @@ export default function Home() {
                         <Label>Select Tables to Scan</Label>
                         <div className="mt-2 space-y-2">
                           {['patients', 'user_logs', 'transactions', 'audit_logs', 'employees'].map(table => (
-                            <div key={table} className="flex items-center space-x-2">
+                            <div key={table} className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded transition-colors">
                               <input
                                 type="checkbox"
                                 id={`table-${table}`}
@@ -1455,26 +1765,32 @@ export default function Home() {
                                 }}
                                 className="rounded border-gray-300"
                               />
-                              <label htmlFor={`table-${table}`} className="text-sm font-medium">{table}</label>
+                              <label htmlFor={`table-${table}`} className="text-sm font-medium cursor-pointer">{table}</label>
                             </div>
                           ))}
                         </div>
                       </div>
 
-                      <Button onClick={saveSettings}>Save Database Settings</Button>
+                      <Button onClick={saveSettings} className="transform transition-transform hover:scale-105">
+                        <FiCheck className="mr-2" />
+                        Save Database Settings
+                      </Button>
                     </CardContent>
                   </Card>
                 </TabsContent>
 
                 {/* Scheduling Tab */}
                 <TabsContent value="scheduling" className="space-y-4">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Scan Scheduling</CardTitle>
+                  <Card className="shadow-md">
+                    <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100">
+                      <CardTitle className="flex items-center">
+                        <FiClock className="mr-2" />
+                        Scan Scheduling
+                      </CardTitle>
                       <CardDescription>Configure automated compliance scans</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="flex items-center justify-between">
+                    <CardContent className="space-y-4 mt-4">
+                      <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                         <div>
                           <Label>Enable Scheduled Scans</Label>
                           <p className="text-sm text-gray-500">Automatically run compliance scans on a schedule</p>
@@ -1547,20 +1863,26 @@ export default function Home() {
                         </>
                       )}
 
-                      <Button onClick={saveSettings}>Save Schedule Settings</Button>
+                      <Button onClick={saveSettings} className="transform transition-transform hover:scale-105">
+                        <FiCheck className="mr-2" />
+                        Save Schedule Settings
+                      </Button>
                     </CardContent>
                   </Card>
                 </TabsContent>
 
                 {/* Notifications Tab */}
                 <TabsContent value="notifications" className="space-y-4">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Notification Settings</CardTitle>
+                  <Card className="shadow-md">
+                    <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100">
+                      <CardTitle className="flex items-center">
+                        <FiBell className="mr-2" />
+                        Notification Settings
+                      </CardTitle>
                       <CardDescription>Configure alerts for compliance violations</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="flex items-center justify-between">
+                    <CardContent className="space-y-4 mt-4">
+                      <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                         <div>
                           <Label>Email Alerts</Label>
                           <p className="text-sm text-gray-500">Receive email notifications for new violations</p>
@@ -1603,7 +1925,10 @@ export default function Home() {
                         </>
                       )}
 
-                      <Button onClick={saveSettings}>Save Notification Settings</Button>
+                      <Button onClick={saveSettings} className="transform transition-transform hover:scale-105">
+                        <FiCheck className="mr-2" />
+                        Save Notification Settings
+                      </Button>
                     </CardContent>
                   </Card>
                 </TabsContent>
@@ -1611,6 +1936,88 @@ export default function Home() {
             </div>
           )}
         </main>
+
+        {/* AI Chat Assistant Sidebar */}
+        {isChatOpen && (
+          <aside className="fixed right-0 top-[73px] w-96 h-[calc(100vh-73px)] bg-white border-l border-gray-200 shadow-2xl z-40 animate-in slide-in-from-right-4 duration-300">
+            <div className="flex flex-col h-full">
+              {/* Chat Header */}
+              <div className="p-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-blue-100">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+                      <FiMessageSquare className="w-4 h-4 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-gray-900">AI Assistant</h3>
+                      <p className="text-xs text-gray-500">Powered by Compliance Agents</p>
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={() => setIsChatOpen(false)}>
+                    <FiX className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Chat Messages */}
+              <ScrollArea className="flex-1 p-4" ref={chatScrollRef}>
+                <div className="space-y-3">
+                  {chatMessages.map(message => (
+                    <div
+                      key={message.id}
+                      className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div
+                        className={`max-w-[80%] rounded-lg p-3 ${
+                          message.role === 'user'
+                            ? 'bg-blue-600 text-white'
+                            : message.role === 'agent'
+                            ? 'bg-green-50 text-gray-900 border border-green-200'
+                            : 'bg-gray-100 text-gray-700'
+                        } shadow-sm animate-in slide-in-from-bottom-2`}
+                      >
+                        {message.role === 'agent' && message.agentType && (
+                          <p className="text-xs font-semibold mb-1 text-green-700">{message.agentType}</p>
+                        )}
+                        <p className="text-sm whitespace-pre-line">{message.content}</p>
+                        <p className={`text-xs mt-1 ${message.role === 'user' ? 'text-blue-200' : 'text-gray-400'}`}>
+                          {new Date(message.timestamp).toLocaleTimeString()}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                  {isAgentTyping && (
+                    <div className="flex justify-start">
+                      <div className="bg-gray-100 rounded-lg p-3 border border-gray-200">
+                        <div className="flex space-x-2">
+                          <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                          <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                          <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </ScrollArea>
+
+              {/* Chat Input */}
+              <div className="p-4 border-t border-gray-200 bg-gray-50">
+                <div className="flex space-x-2">
+                  <Input
+                    placeholder="Ask about scans, violations, reports..."
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && handleChatSubmit()}
+                    className="flex-1"
+                  />
+                  <Button onClick={handleChatSubmit} disabled={!chatInput.trim()} className="transform transition-transform hover:scale-105">
+                    <FiSend />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </aside>
+        )}
       </div>
     </div>
   )
